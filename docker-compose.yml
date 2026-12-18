@@ -33,5 +33,14 @@ services:
     ports:
       - "5080:8080"
 
+  web:
+    build:
+      context: ./web
+    container_name: natural-andina-web
+    depends_on:
+      - api
+    ports:
+      - "4200:8080"   # el origen http://localhost:4200 está permitido por CORS en la API
+
 volumes:
   sqldata:

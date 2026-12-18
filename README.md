@@ -6,13 +6,13 @@ Documentos: [DECISIONES.md](DECISIONES.md) · [INCIDENTE.md](INCIDENTE.md) · [R
 ## Requisitos
 .NET SDK 9, Node 20+ (probado con 24), Docker (SQL Server 2022 en contenedor), Chrome o Edge (pruebas del cliente).
 
-## Opción más simple: SQL Server + API en Docker
+## Opción más simple: todo en Docker (cualquier equipo, solo requiere Docker)
 ```bash
 cp .env.example .env            # PowerShell: Copy-Item .env.example .env
-docker compose up -d --build    # SQL Server + migraciones + API en http://localhost:5080
-cd web && npm ci && npx ng serve    # PowerShell: cd web; npm ci; npx ng serve
+docker compose up -d --build    # SQL Server + migraciones + API (5080) + pantalla (4200)
 ```
-La API del contenedor corre en modo demo (Development, reloj fijo en 2027-02-20, migraciones al iniciar). Con esto no hace falta tener .NET instalado.
+Abrir **http://localhost:4200**, ingresar con `A-118230` (o `A-120775`, `A-097412`, `A-131006` suspendida) y registrar un pedido. Para apagar: `docker compose down` (agregar `-v` borra los datos).
+La API del contenedor corre en modo demo (Development, reloj fijo en 2027-02-20, migraciones al iniciar). No hace falta .NET ni Node. El navegador debe poder abrir `localhost:5080` y `localhost:4200` (puertos publicados por compose).
 
 ## Instalar y ejecutar (desarrollo local)
 ```bash
