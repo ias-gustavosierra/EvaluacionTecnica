@@ -30,7 +30,7 @@ public bool Anular()
     return true;
 }
 ```
-Prueba unitaria sugerida en `tests/Api.Tests`: anular dos veces devuelve `true` y luego `false`.
+Este método documenta la regla en el dominio y se prueba en unitario (anular dos veces devuelve `true` y luego `false`). La anulación real en base de datos la decide el `UPDATE` condicional del paso 3, porque debe ser atómica entre peticiones concurrentes.
 
 ## 3. Aplicación: comando y handler
 Crea `Application/AnularPedidoHandler.cs`, siguiendo el patrón de `RegistrarPedidoHandler`:
@@ -62,8 +62,9 @@ public sealed class AnularPedidoHandler(AppDbContext db, ICatalogo catalogo, Tim
         var filas = await db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE Pedido SET Estado = 'Anulado' WHERE Id = {pedido.Id} AND Estado <> 'Anulado'", ct);
         if (filas == 1)
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE Asesora SET CupoUtilizado = CupoUtilizado - {pedido.ValorAPagar} WHERE Codigo = {cmd.AsesoraCodigo}", ct);
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE Asesora SET CupoUtilizado = CupoUtilizado - @valor WHERE Codigo = @codigo",
+                [Sql.BigInt("@valor", pedido.ValorAPagar), Sql.Codigo("@codigo", cmd.AsesoraCodigo)], ct);
         await tx.CommitAsync(ct);
         return new ResultadoAnulacion.Anulado();                                          // idempotente: filas = 0 también es 204
     }
@@ -113,6 +114,7 @@ Agrega a `tests/Api.Tests/PedidosApiTests.cs` (usa `F.ClienteDe(...)`, `Post(...
 En `web/src/app/core/api.service.ts` agrega `anularPedido(id)` (POST sin cuerpo) y en `pedido-page.html` un botón «Anular pedido» cuando `asesora.pedidoCampanaActual` exista. Pide confirmación (acción destructiva), mueve el foco al mensaje de resultado y vuelve a pedir `GET /asesoras/{codigo}` para refrescar el cupo. Añade su prueba en `pedido-page.spec.ts` y revisa axe.
 
 ## Errores frecuentes
+- Pasar un `string` a SQL crudo con `ExecuteSqlInterpolated`: viaja como `nvarchar(4000)` y obliga a un *scan* de la tabla (nos costó 6 s por pedido en la prueba de carga). Usa los parámetros tipados de `Infrastructure/Sql.cs`.
 - Tomar el código de asesora del cuerpo o de la ruta: **siempre** del token.
 - Devolver `403` por pedido ajeno: usa `404` para no confirmar su existencia.
 - Cambiar `Estado` con EF y sumar el cupo por separado fuera de la transacción.

@@ -50,8 +50,11 @@ public sealed class RegistrarPedidoHandler(AppDbContext db, ICatalogo catalogo, 
             db.Pedidos.Add(pedido);
             await db.SaveChangesAsync(ct);
             // 2) Reserva atómica: lee y escribe en una sola sentencia; dos pedidos simultáneos no pueden pasar ambos.
-            var filas = await db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE Asesora SET CupoUtilizado = CupoUtilizado + {pedido.ValorAPagar} WHERE Codigo = {cmd.AsesoraCodigo} AND CupoAsignado - CupoUtilizado >= {pedido.ValorAPagar}", ct);
+            // Parámetros tipados: con ExecuteSqlInterpolated el código viaja como nvarchar(4000), SQL Server convierte la
+            // columna varchar(10) y recorre las 180.000 asesoras en cada pedido (medido: 4.210 lecturas, ~6 s bajo carga).
+            var filas = await db.Database.ExecuteSqlRawAsync(
+                "UPDATE Asesora SET CupoUtilizado = CupoUtilizado + @valor WHERE Codigo = @codigo AND CupoAsignado - CupoUtilizado >= @valor",
+                [Infrastructure.Sql.BigInt("@valor", pedido.ValorAPagar), Infrastructure.Sql.Codigo("@codigo", cmd.AsesoraCodigo)], ct);
             if (filas == 0) { await tx.RollbackAsync(ct); return SinCupo(); }
             var cupo = await db.Asesoras.AsNoTracking().Where(a => a.Codigo == cmd.AsesoraCodigo)
                 .Select(a => a.CupoAsignado - a.CupoUtilizado).SingleAsync(ct);
