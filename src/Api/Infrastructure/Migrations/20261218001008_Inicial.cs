@@ -24,7 +24,7 @@ namespace Api.Infrastructure.Migrations
                     DireccionEntrega = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: false),
                     CupoAsignado = table.Column<long>(type: "bigint", nullable: false),
                     CupoUtilizado = table.Column<long>(type: "bigint", nullable: false),
-                    Estado = table.Column<string>(type: "varchar(12)", unicode: false, maxLength: 12, nullable: false)
+                    Estado = table.Column<string>(type: "varchar(16)", unicode: false, maxLength: 16, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -52,7 +52,7 @@ namespace Api.Infrastructure.Migrations
                     Campana = table.Column<string>(type: "varchar(7)", unicode: false, maxLength: 7, nullable: false),
                     Codigo = table.Column<string>(type: "varchar(5)", unicode: false, maxLength: 5, nullable: false),
                     Nombre = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: false),
-                    Tipo = table.Column<string>(type: "varchar(12)", unicode: false, maxLength: 12, nullable: false),
+                    Tipo = table.Column<string>(type: "varchar(16)", unicode: false, maxLength: 16, nullable: false),
                     PrecioCatalogo = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
@@ -68,7 +68,7 @@ namespace Api.Infrastructure.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Campana = table.Column<string>(type: "varchar(7)", unicode: false, maxLength: 7, nullable: false),
                     AsesoraCodigo = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: false),
-                    Estado = table.Column<string>(type: "varchar(12)", unicode: false, maxLength: 12, nullable: false),
+                    Estado = table.Column<string>(type: "varchar(16)", unicode: false, maxLength: 16, nullable: false),
                     ValorCatalogo = table.Column<long>(type: "bigint", nullable: false),
                     Ganancia = table.Column<long>(type: "bigint", nullable: false),
                     AyudasVentas = table.Column<long>(type: "bigint", nullable: false),
@@ -97,7 +97,7 @@ namespace Api.Infrastructure.Migrations
                     CodigoProducto = table.Column<string>(type: "varchar(5)", unicode: false, maxLength: 5, nullable: false),
                     Cantidad = table.Column<int>(type: "int", nullable: false),
                     PrecioUnitario = table.Column<long>(type: "bigint", nullable: false),
-                    Tipo = table.Column<string>(type: "varchar(12)", unicode: false, maxLength: 12, nullable: false)
+                    Tipo = table.Column<string>(type: "varchar(16)", unicode: false, maxLength: 16, nullable: false)
                 },
                 constraints: table =>
                 {

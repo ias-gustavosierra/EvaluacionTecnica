@@ -21,7 +21,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(a => a.Documento).HasMaxLength(20).IsUnicode(false);
             e.Property(a => a.Celular).HasMaxLength(20).IsUnicode(false);
             e.Property(a => a.DireccionEntrega).HasMaxLength(120);
-            e.Property(a => a.Estado).HasConversion<string>().HasMaxLength(12).IsUnicode(false);
+            e.Property(a => a.Estado).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
             e.Ignore(a => a.CupoDisponible);
             e.Ignore(a => a.PuedeRegistrarPedidos);
             e.ToTable(t => t.HasCheckConstraint("CK_Asesora_Cupo", "[CupoUtilizado] >= 0"));
@@ -43,7 +43,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(p => p.Campana).HasMaxLength(7).IsUnicode(false);
             e.Property(p => p.Codigo).HasMaxLength(5).IsUnicode(false);
             e.Property(p => p.Nombre).HasMaxLength(120);
-            e.Property(p => p.Tipo).HasConversion<string>().HasMaxLength(12).IsUnicode(false);
+            e.Property(p => p.Tipo).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
             e.HasData(Seed.Productos);
         });
 
@@ -53,14 +53,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasKey(p => p.Id); // identity bigint, clustered: inserción al final, sin page splits en el cierre
             e.Property(p => p.Campana).HasMaxLength(7).IsUnicode(false);
             e.Property(p => p.AsesoraCodigo).HasMaxLength(10).IsUnicode(false);
-            e.Property(p => p.Estado).HasConversion<string>().HasMaxLength(12).IsUnicode(false);
+            e.Property(p => p.Estado).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
             e.Property(p => p.DireccionEntrega).HasMaxLength(120);
             e.Property(p => p.CelularContacto).HasMaxLength(10).IsUnicode(false);
             e.Property(p => p.ClaveIdempotencia).HasMaxLength(64).IsUnicode(false);
             e.HasOne<Asesora>().WithMany().HasForeignKey(p => p.AsesoraCodigo);
             // Un pedido vigente por asesora y campaña: la BD es la autoridad final contra carreras y reintentos.
-            e.HasIndex(p => new { p.AsesoraCodigo, p.Campana }).IsUnique()
-                .HasDatabaseName("UX_Pedido_Asesora_Campana_Vigente").HasFilter("[Estado] <> 'Anulado'");
+            // Columna calculada: 0 si el pedido está vigente, su Id si está anulado (los anulados no chocan entre sí).
+            // Se evita el índice filtrado: EF parametriza "Estado <> @p" y el optimizador no usa un índice filtrado con
+            // parámetros -> scan de 5,4 M filas (113.453 lecturas vs 3). Este índice sirve para buscar Y para hacer cumplir la unicidad.
+            e.Property<long>("SlotVigente").HasComputedColumnSql("CASE WHEN [Estado] = 'Anulado' THEN [Id] ELSE CAST(0 AS bigint) END", stored: true);
+            e.HasIndex("AsesoraCodigo", "Campana", "SlotVigente").IsUnique().HasDatabaseName("UX_Pedido_Asesora_Campana_Vigente");
             e.HasIndex(p => new { p.AsesoraCodigo, p.ClaveIdempotencia }).IsUnique()
                 .HasDatabaseName("UX_Pedido_Asesora_Clave").HasFilter("[ClaveIdempotencia] IS NOT NULL");
             e.Navigation(p => p.Lineas).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -72,7 +75,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.ToTable("LineaPedido");
             e.HasKey(l => new { l.PedidoId, l.CodigoProducto });
             e.Property(l => l.CodigoProducto).HasMaxLength(5).IsUnicode(false);
-            e.Property(l => l.Tipo).HasConversion<string>().HasMaxLength(12).IsUnicode(false);
+            e.Property(l => l.Tipo).HasConversion<string>().HasMaxLength(16).IsUnicode(false);
         });
     }
 }

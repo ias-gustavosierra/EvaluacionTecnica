@@ -12,8 +12,8 @@ using NaturalAndina.Api.Infrastructure;
 namespace Api.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261218000658_Inicial")]
-    partial class Inicial
+    [Migration("20261218002916_IndiceVigenteSinFiltro")]
+    partial class IndiceVigenteSinFiltro
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -57,9 +57,9 @@ namespace Api.Infrastructure.Migrations
 
                     b.Property<string>("Estado")
                         .IsRequired()
-                        .HasMaxLength(12)
+                        .HasMaxLength(16)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(12)");
+                        .HasColumnType("varchar(16)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -164,9 +164,9 @@ namespace Api.Infrastructure.Migrations
 
                     b.Property<string>("Tipo")
                         .IsRequired()
-                        .HasMaxLength(12)
+                        .HasMaxLength(16)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(12)");
+                        .HasColumnType("varchar(16)");
 
                     b.HasKey("PedidoId", "CodigoProducto");
 
@@ -214,15 +214,20 @@ namespace Api.Infrastructure.Migrations
 
                     b.Property<string>("Estado")
                         .IsRequired()
-                        .HasMaxLength(12)
+                        .HasMaxLength(16)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(12)");
+                        .HasColumnType("varchar(16)");
 
                     b.Property<DateTimeOffset>("FechaRegistro")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<long>("Ganancia")
                         .HasColumnType("bigint");
+
+                    b.Property<long>("SlotVigente")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasComputedColumnSql("CASE WHEN [Estado] = 'Anulado' THEN [Id] ELSE CAST(0 AS bigint) END", true);
 
                     b.Property<long>("ValorAPagar")
                         .HasColumnType("bigint");
@@ -232,15 +237,14 @@ namespace Api.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AsesoraCodigo", "Campana")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Pedido_Asesora_Campana_Vigente")
-                        .HasFilter("[Estado] <> 'Anulado'");
-
                     b.HasIndex("AsesoraCodigo", "ClaveIdempotencia")
                         .IsUnique()
                         .HasDatabaseName("UX_Pedido_Asesora_Clave")
                         .HasFilter("[ClaveIdempotencia] IS NOT NULL");
+
+                    b.HasIndex("AsesoraCodigo", "Campana", "SlotVigente")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Pedido_Asesora_Campana_Vigente");
 
                     b.ToTable("Pedido", (string)null);
                 });
@@ -267,9 +271,9 @@ namespace Api.Infrastructure.Migrations
 
                     b.Property<string>("Tipo")
                         .IsRequired()
-                        .HasMaxLength(12)
+                        .HasMaxLength(16)
                         .IsUnicode(false)
-                        .HasColumnType("varchar(12)");
+                        .HasColumnType("varchar(16)");
 
                     b.HasKey("Campana", "Codigo");
 
