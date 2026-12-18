@@ -45,13 +45,14 @@ public sealed class RegistrarPedidoHandler(AppDbContext db, ICatalogo catalogo, 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try
         {
-            // Reserva atómica: lee y escribe en una sola sentencia; dos pedidos simultáneos no pueden pasar ambos.
+            // 1) INSERT primero: el índice único serializa los envíos de la misma asesora. Un reintento o doble envío
+            //    falla aquí (2601/2627) y nunca llega a evaluar el cupo ya consumido por el primero (el 409 falso de 2026-17).
+            db.Pedidos.Add(pedido);
+            await db.SaveChangesAsync(ct);
+            // 2) Reserva atómica: lee y escribe en una sola sentencia; dos pedidos simultáneos no pueden pasar ambos.
             var filas = await db.Database.ExecuteSqlInterpolatedAsync(
                 $"UPDATE Asesora SET CupoUtilizado = CupoUtilizado + {pedido.ValorAPagar} WHERE Codigo = {cmd.AsesoraCodigo} AND CupoAsignado - CupoUtilizado >= {pedido.ValorAPagar}", ct);
             if (filas == 0) { await tx.RollbackAsync(ct); return SinCupo(); }
-
-            db.Pedidos.Add(pedido);
-            await db.SaveChangesAsync(ct);
             var cupo = await db.Asesoras.AsNoTracking().Where(a => a.Codigo == cmd.AsesoraCodigo)
                 .Select(a => a.CupoAsignado - a.CupoUtilizado).SingleAsync(ct);
             await tx.CommitAsync(ct);
