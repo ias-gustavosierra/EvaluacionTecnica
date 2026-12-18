@@ -1,0 +1,32 @@
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<header>
+  <h1>Natural Andina · Pedido de campaña 2027-03</h1>
+  @if (sesion.activa()) { <button type="button" class="secundario" (click)="sesion.cerrar()">Cerrar sesión</button> }
+</header>
+<main id="principal" tabindex="-1">
+  @if (sesion.activa()) {
+    <app-pedido-page />
+  } @else {
+    @if (sesion.expirada()) {
+      <p class="alerta" role="alert">Tu sesión expiró tras 5 minutos de inactividad. Por seguridad se borraron los datos de la pantalla. Ingresa de nuevo.</p>
+    }
+    <form (ngSubmit)="ingresar()" class="tarjeta" aria-labelledby="t-ingreso">
+      <h2 id="t-ingreso">Ingreso (sesión de prueba)</h2>
+      <div class="campo">
+        <label for="codigo">Código de asesora</label>
+        <input id="codigo" name="codigo" [(ngModel)]="codigo" required autocomplete="off" placeholder="A-118230" aria-describedby="ayuda-codigo" />
+        <p id="ayuda-codigo" class="ayuda">Ejemplos: A-118230, A-120775, A-097412, A-131006.</p>
+      </div>
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      <button type="submit" class="primario">Ingresar</button>
+    </form>
+  }
+</main>
+
+@if (sesion.aviso()) {
+  <div class="aviso-sesion" role="alertdialog" aria-labelledby="t-aviso" aria-describedby="d-aviso">
+    <h2 id="t-aviso">Tu sesión está por expirar</h2>
+    <p id="d-aviso">Por seguridad se cerrará en 1 minuto por inactividad y se borrará lo que has digitado.</p>
+    <button type="button" class="primario" (click)="sesion.extender()">Seguir en sesión</button>
+  </div>
+}

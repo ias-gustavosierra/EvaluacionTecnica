@@ -1,0 +1,111 @@
+@if (cargaFallida()) {
+  <p class="error" role="alert">No fue posible cargar tus datos. Intenta de nuevo más tarde.</p>
+}
+@if (asesora(); as a) {
+  <section class="tarjeta" aria-labelledby="t-datos">
+    <h2 id="t-datos">Tus datos</h2>
+    <dl>
+      <dt>Asesora</dt><dd>{{ a.nombre }} ({{ a.codigo }})</dd>
+      <dt>Documento</dt><dd>{{ a.documento }}</dd>
+      <dt>Estado</dt><dd>{{ a.estado === 'Activa' ? 'Activa' : 'Suspendida' }}</dd>
+      <dt>Cupo disponible</dt><dd><strong>{{ a.cupoDisponible | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'es-CO' }}</strong></dd>
+    </dl>
+  </section>
+
+  @if (a.estado === 'Suspendida') {
+    <p class="alerta" role="alert">Tu cuenta está suspendida. No puedes registrar pedidos en esta campaña.</p>
+  } @else if (a.pedidoCampanaActual && !resultado()) {
+    <p class="alerta" role="status">Ya registraste el pedido {{ a.pedidoCampanaActual }} en esta campaña.</p>
+  }
+
+  @if (resultado(); as r) {
+    <section class="tarjeta" aria-labelledby="t-res" #resultadoEl tabindex="-1">
+      <h2 id="t-res">Pedido {{ r.id }} registrado</h2>
+      <dl>
+        <dt>Campaña</dt><dd>{{ r.campana }}</dd>
+        <dt>Valor catálogo</dt><dd>{{ r.valorCatalogo | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'es-CO' }}</dd>
+        <dt>Ganancia</dt><dd>{{ r.ganancia | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'es-CO' }}</dd>
+        <dt>Ayudas de ventas</dt><dd>{{ r.ayudasVentas | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'es-CO' }}</dd>
+        <dt>Valor a pagar</dt><dd><strong>{{ r.valorAPagar | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'es-CO' }}</strong></dd>
+        <dt>Cupo disponible</dt><dd>{{ r.cupoDisponible | currency: 'COP' : 'symbol-narrow' : '1.0-0' : 'es-CO' }}</dd>
+      </dl>
+    </section>
+  }
+
+  @if (puedeRegistrar) {
+    <form [formGroup]="form" (ngSubmit)="enviar()" class="tarjeta" aria-labelledby="t-form" novalidate>
+      <h2 id="t-form">Registrar pedido</h2>
+
+      <div #resumenErrores tabindex="-1" aria-live="assertive">
+        @if (resumen().length) {
+          <div class="alerta">
+            <p><strong>Corrige {{ resumen().length }} {{ resumen().length === 1 ? 'error' : 'errores' }} para continuar:</strong></p>
+            <ul>
+              @for (r of resumen(); track r.campo) {
+                <li><a [href]="'#' + r.id" (click)="irA(r.id, $event)">{{ r.campo }}: {{ r.mensaje }}</a></li>
+              }
+            </ul>
+          </div>
+        }
+        @if (rechazo()) { <p class="alerta">{{ rechazo() }}</p> }
+        @if (falloRed()) {
+          <p class="alerta">No recibimos respuesta del servidor. Tu pedido pudo haberse registrado: vuelve a pulsar «Enviar pedido»; es seguro, no se duplicará.</p>
+        }
+      </div>
+
+      <h3 id="lineas-titulo" tabindex="-1">Productos</h3>
+      <div formArrayName="lineas">
+        @for (l of lineas.controls; track l; let i = $index) {
+          <fieldset [formGroupName]="i">
+            <legend>Línea {{ i + 1 }}</legend>
+            <div class="fila">
+              <div class="campo">
+                <label [for]="'codigo-' + i">Código del producto</label>
+                <input [id]="'codigo-' + i" formControlName="codigo" inputmode="numeric" maxlength="5" autocomplete="off"
+                  [attr.aria-invalid]="mensajeDe(l.get('codigo')) ? 'true' : null"
+                  [attr.aria-describedby]="mensajeDe(l.get('codigo')) ? 'e-codigo-' + i : null"
+                  (input)="alEditar(l.get('codigo'))" />
+                @if (mensajeDe(l.get('codigo')); as m) { <p class="error" [id]="'e-codigo-' + i">{{ m }}</p> }
+              </div>
+              <div class="campo">
+                <label [for]="'cantidad-' + i">Cantidad</label>
+                <input [id]="'cantidad-' + i" formControlName="cantidad" type="number" inputmode="numeric" min="1" max="24" step="1"
+                  [attr.aria-invalid]="mensajeDe(l.get('cantidad')) ? 'true' : null"
+                  [attr.aria-describedby]="mensajeDe(l.get('cantidad')) ? 'e-cantidad-' + i : null"
+                  (input)="alEditar(l.get('cantidad'))" />
+                @if (mensajeDe(l.get('cantidad')); as m) { <p class="error" [id]="'e-cantidad-' + i">{{ m }}</p> }
+              </div>
+              <button type="button" class="secundario" (click)="quitarLinea(i)" [disabled]="lineas.length === 1"
+                [attr.aria-label]="'Quitar línea ' + (i + 1)">Quitar</button>
+            </div>
+          </fieldset>
+        }
+      </div>
+      <button type="button" class="secundario" (click)="agregarLinea()" [disabled]="lineas.length >= 30">Agregar línea</button>
+      <p class="ayuda">De 1 a 30 líneas, sin códigos repetidos. Cantidad de 1 a 24; ayudas de ventas, máximo 2.</p>
+
+      <div class="campo">
+        <label for="direccion">Dirección de entrega</label>
+        <input id="direccion" formControlName="direccionEntrega" autocomplete="street-address" maxlength="120"
+          [attr.aria-invalid]="mensajeDe(form.controls.direccionEntrega) ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe(form.controls.direccionEntrega) ? 'e-direccion' : null"
+          (input)="alEditar(form.controls.direccionEntrega)" />
+        @if (mensajeDe(form.controls.direccionEntrega); as m) { <p class="error" id="e-direccion">{{ m }}</p> }
+      </div>
+      <div class="campo">
+        <label for="celular">Celular de contacto</label>
+        <input id="celular" formControlName="celularContacto" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10"
+          aria-describedby="ayuda-cel"
+          [attr.aria-invalid]="mensajeDe(form.controls.celularContacto) ? 'true' : null"
+          (input)="alEditar(form.controls.celularContacto)" />
+        <p id="ayuda-cel" class="ayuda">10 dígitos, empieza por 3. Sin espacios.</p>
+        @if (mensajeDe(form.controls.celularContacto); as m) { <p class="error" id="e-celular">{{ m }}</p> }
+      </div>
+
+      <button type="submit" class="primario" [disabled]="enviando()" [attr.aria-busy]="enviando()">
+        {{ enviando() ? 'Enviando…' : 'Enviar pedido' }}
+      </button>
+      <p role="status" class="ayuda">{{ enviando() ? 'Enviando el pedido, por favor espera.' : '' }}</p>
+    </form>
+  }
+}
