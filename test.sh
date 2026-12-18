@@ -5,4 +5,4 @@ cd "$(dirname "$0")"
 [ -f .env ] || cp .env.example .env
 docker compose up -d --wait
 dotnet test tests/Api.Tests
-(cd web && npm ci --silent && npx ng test --watch=false --browsers=ChromeHeadless)
+(cd web && { [ -d node_modules ] || npm ci --silent; } && npx ng test --watch=false --browsers=ChromeHeadless)
