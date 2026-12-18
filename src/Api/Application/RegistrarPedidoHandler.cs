@@ -36,7 +36,7 @@ public sealed class RegistrarPedidoHandler(AppDbContext db, ICatalogo catalogo, 
         var calculo = CalculadoraPedido.Calcular(lineas);
         if (calculo.ValorCatalogo < CalculadoraPedido.PedidoMinimo)
             return new ResultadoRegistro.Rechazado(CodigosNegocio.PedidoMinimo,
-                $"El valor catálogo del pedido debe ser de al menos {CalculadoraPedido.PedidoMinimo:N0} pesos.");
+                $"El valor catálogo del pedido debe ser de al menos {CalculadoraPedido.PedidoMinimo.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.')} pesos.");
         if (!asesora.TieneCupoPara(calculo.ValorAPagar)) return SinCupo();
 
         var pedido = Pedido.Registrar(cmd.Campana, cmd.AsesoraCodigo, lineas, cmd.DireccionEntrega!.Trim(),
