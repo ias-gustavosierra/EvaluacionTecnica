@@ -15,5 +15,23 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Api/Dockerfile
+    container_name: natural-andina-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      # Modo demo: Development habilita /dev/token y el reloj fijo permite registrar dentro de la campaña 2027-03.
+      ASPNETCORE_ENVIRONMENT: Development
+      Reloj__FechaFija: "2027-02-20T10:00:00-05:00"
+      Migraciones__AplicarAlIniciar: "true"
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=NaturalAndina;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Max Pool Size=100"
+    ports:
+      - "5080:8080"
+
 volumes:
   sqldata:

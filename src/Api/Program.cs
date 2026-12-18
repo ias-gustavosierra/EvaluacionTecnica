@@ -37,6 +37,13 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 
 var app = builder.Build();
 
+// Solo demo/contenedor: aplica las migraciones al iniciar. En producción se ejecutan como paso de despliegue.
+if (app.Configuration.GetValue<bool>("Migraciones:AplicarAlIniciar"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();

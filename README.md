@@ -6,7 +6,15 @@ Documentos: [DECISIONES.md](DECISIONES.md) · [INCIDENTE.md](INCIDENTE.md) · [R
 ## Requisitos
 .NET SDK 9, Node 20+ (probado con 24), Docker (SQL Server 2022 en contenedor), Chrome o Edge (pruebas del cliente).
 
-## Instalar y ejecutar
+## Opción más simple: SQL Server + API en Docker
+```bash
+cp .env.example .env            # PowerShell: Copy-Item .env.example .env
+docker compose up -d --build    # SQL Server + migraciones + API en http://localhost:5080
+cd web && npm ci && npx ng serve    # PowerShell: cd web; npm ci; npx ng serve
+```
+La API del contenedor corre en modo demo (Development, reloj fijo en 2027-02-20, migraciones al iniciar). Con esto no hace falta tener .NET instalado.
+
+## Instalar y ejecutar (desarrollo local)
 ```bash
 cp .env.example .env                       # contraseña de SA del contenedor (solo desarrollo)
 docker compose up -d --wait                # SQL Server en localhost:14333
