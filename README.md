@@ -17,10 +17,22 @@ cd web && npm ci && npx ng serve           # http://localhost:4200
 ```
 En Development el reloj de la API está fijo en 2027-02-20 (dentro de la campaña, que abre el 9-feb-2027) y existe `POST /dev/token/{codigo}` para la sesión de prueba. Asesoras: `A-118230`, `A-120775`, `A-097412`, `A-131006` (suspendida).
 
+### Lo mismo en PowerShell (Windows PowerShell 5 no admite `&&` ni `VAR=valor comando`)
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --wait
+dotnet ef database update --project src/Api
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --project src/Api --urls http://localhost:5080
+# otra terminal
+cd web; npm ci; npx ng serve
+```
+
 ## Probar (un solo comando)
 ```bash
-./test.sh
+./test.sh        # Git Bash / WSL / macOS / Linux
 ```
+En PowerShell: `bash ./test.sh` (Git Bash instalado) o los dos comandos por separado indicados abajo.
 Levanta SQL Server, corre las pruebas del servidor (xUnit, contra SQL Server real, una base temporal por ejecución) y las del cliente (Karma/Jasmine + axe-core en Chrome headless). Por separado: `dotnet test tests/Api.Tests` y `cd web && npx ng test --watch=false --browsers=ChromeHeadless`.
 
 Cobertura: cálculo de valores con los 5 pedidos de prueba, endpoints (201/401/403/404/409/422), idempotencia y concurrencia (20 envíos paralelos), logs sin datos personales, validación espejo cliente/servidor, errores 422 junto al campo, sesión de 5 min, ausencia de almacenamiento en el navegador y revisión automática WCAG 2.2 AA (axe-core) en 4 estados de la pantalla.
